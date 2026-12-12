@@ -152,7 +152,9 @@ final class Setup {
      * that is the version the fallback below needs. Not tried below 6.1.
      */
     static int kernelMinor(Boolean pauth) {
-        return Boolean.FALSE.equals(pauth) ? 10 : 13;
+        // Without PAuth nothing past 5.4 is strictly needed: pidfd_open is 5.3, and
+        // pidfd_getfd (5.6) falls back to /proc/<pid>/fd (files and pipes, not sockets).
+        return Boolean.FALSE.equals(pauth) ? 4 : 13;
     }
 
     static boolean kernelOk(Boolean pauth) {
