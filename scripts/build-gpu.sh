@@ -31,6 +31,13 @@ set -eu
 . "$(dirname "$0")/../gpu/env.sh"
 DIST=$GPU_OUT/dist
 T=aarch64-linux-android
+# Tuned for the Snapdragon 888 (Cortex-X1/A78/A55, all ARMv8.2-A with LSE, RCpc, dotprod,
+# fp16): IDROID_RUST_CPU / IDROID_CPU_FLAGS set empty build the generic one.
+RUST_CPU=${IDROID_RUST_CPU-cortex-a78}
+CPU_FLAGS=${IDROID_CPU_FLAGS-"-march=armv8.2-a+lse+rcpc+dotprod+fp16 -mtune=cortex-a78"}
+if [ -n "$RUST_CPU" ]; then
+    export CARGO_TARGET_AARCH64_LINUX_ANDROID_RUSTFLAGS="${CARGO_TARGET_AARCH64_LINUX_ANDROID_RUSTFLAGS:-} -C target-cpu=$RUST_CPU"
+fi
 
 build_lib() {
     # The metal2vulkan working copy's directory name: reims-vgpu's patch series points Cargo
@@ -141,7 +148,7 @@ build_host() {
     mkdir -p "$H/bin" "$H/lib"
     cp "$DIST/lib/libreims_vgpu.so" "$H/lib/"
     cp "$DIST/bin/reims-vgpu-compile" "$H/bin/"
-    "$CXX_aarch64_linux_android" -std=c++17 -O2 -g -Wall -Wextra -Werror -Wno-unused-parameter \
+    "$CXX_aarch64_linux_android" -std=c++17 -O2 -g $CPU_FLAGS -Wall -Wextra -Werror -Wno-unused-parameter \
         -I "$DIST/include" -I "$RVG/crates/reims-vgpu-graphics/include" -I "$RVG/guest/kext/src" \
         -I "$REPO/kernel" "$REPO/gpu/host/gpu-host.cpp" -o "$H/bin/gpu-host" \
         -L "$DIST/lib" -lreims_vgpu -lmediandk -lnativewindow -landroid -static-libstdc++ \

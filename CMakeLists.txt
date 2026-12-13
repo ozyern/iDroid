@@ -49,4 +49,17 @@ add_executable(ikernel
   kernel/kevent.cpp
 )
 target_include_directories(ikernel PRIVATE kernel)
+
+# Optional tuning for one SoC (scripts/build.sh sets these for the Snapdragon 888): CPU flags
+# for every source, and ThinLTO across them.
+set(IKERNEL_CPU_FLAGS "" CACHE STRING "extra -march/-mtune flags for ikernel")
+option(IKERNEL_LTO "build ikernel with ThinLTO" OFF)
+if(IKERNEL_CPU_FLAGS)
+  separate_arguments(_ik_cpu UNIX_COMMAND "${IKERNEL_CPU_FLAGS}")
+  target_compile_options(ikernel PRIVATE ${_ik_cpu})
+endif()
+if(IKERNEL_LTO)
+  target_compile_options(ikernel PRIVATE -flto=thin)
+  target_link_options(ikernel PRIVATE -flto=thin -Wl,--icf=safe)
+endif()
 target_link_options(ikernel PRIVATE -static)
